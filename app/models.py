@@ -2,6 +2,7 @@ from .database import Base
 from sqlalchemy import Integer,String,Text,ForeignKey,DateTime,CheckConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from datetime import datetime
+
 class Users(Base):
     __tablename__ = "users"
     id: Mapped[int] = mapped_column(Integer,primary_key=True,autoincrement=True)
