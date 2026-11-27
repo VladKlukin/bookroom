@@ -15,10 +15,21 @@ class UserCreate(BaseModel):
 
      username:str = Field(min_length=1,max_length=20)
      password:str
-    
+
 
 class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     
     id:int
     username:str
+
+
+class UserLogin(BaseModel):
+    username:str = Field(min_length=1,max_length=20)
+    password:str
+
+
+
+class TokenOut(BaseModel):
+    access_token:str
+    token_type:str
