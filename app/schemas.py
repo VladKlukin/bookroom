@@ -42,9 +42,13 @@ class CreateBooking(BaseModel):
 
 class BookingOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
-    
+
     id:int
     room_id:int
     user_id:int
     starts_at:datetime
     ends_at:datetime
+
+class RoomCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=20)
+    capacity: int = Field(gt=0)

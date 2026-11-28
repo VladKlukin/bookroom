@@ -1,13 +1,15 @@
 import uvicorn
 from collections.abc import Generator
 from fastapi import FastAPI, Depends, HTTPException
-from .schemas import RoomOut,UserOut,UserCreate,TokenOut,UserLogin,BookingOut,CreateBooking
+from .schemas import RoomOut,UserOut,UserCreate,TokenOut,UserLogin,BookingOut,CreateBooking,RoomCreate
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from .database import SessionLocal,create_access_token,get_current_user_id
 from .models import Rooms,Users,Bookings
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
+from psycopg.errors import UniqueViolation
+from sqlalchemy.exc import IntegrityError
 app = FastAPI()
 password_hasher = PasswordHasher()
 def get_session() -> Generator[Session,None,None]:
@@ -125,9 +127,39 @@ def booking(data:CreateBooking,db : Session = Depends(get_session),user_id: int 
 
     return new_booking
 
+@app.get("/bookings/me",response_model=list[BookingOut])
+def get_my_bookings(db : Session = Depends(get_session),user_id : int = Depends(get_current_user_id)):
+    return db.scalars(select(Bookings).where(Bookings.user_id == user_id)).all()
 
+@app.delete("/booking/{booking_id}",status_code=204)
+def canсel_booking(booking_id:int,db:Session = Depends(get_session),user_id:int = Depends(get_current_user_id)):
+    booking = db.scalar(select(Bookings).where(Bookings.id == booking_id,Bookings.user_id == user_id))
+    if booking is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Бронь не существует"
+        )
+    db.delete(booking)
+    db.commit()
 
+@app.post("/rooms", response_model=RoomOut, status_code=201)
+def create_room(data: RoomCreate, db: Session = Depends(get_session)):
+    """Создаёт переговорную и возвращает её данные."""
+    room = Rooms(name=data.name, capacity=data.capacity)
+    db.add(room)
 
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        if isinstance(exc.orig, UniqueViolation):
+            raise HTTPException(
+                status_code=409,
+                detail="Комната с таким названием уже существует",
+            ) from exc
+        raise
 
+    db.refresh(room)
+    return room
 if __name__== "__main__":
     uvicorn.run("app.main:app",reload=True)
