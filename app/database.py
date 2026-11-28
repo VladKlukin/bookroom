@@ -3,8 +3,10 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker,DeclarativeBase
 from datetime import datetime, timedelta,timezone
+from fastapi import Depends,HTTPException
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 import jwt
-
+bearer_scheme = HTTPBearer()
 load_dotenv()
 
 jwt_secret = os.environ["JWT_SECRET"]
@@ -18,6 +20,24 @@ def create_access_token(user_id: int) -> str:
     }
     return jwt.encode(payload, jwt_secret, algorithm="HS256")
 
+def get_current_user_id(
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+) -> int:
+    try:
+        payload = jwt.decode(
+            credentials.credentials,
+            jwt_secret,
+            algorithms=["HS256"],
+            options={"require": ["sub", "exp"]},
+        )
+        return int(payload["sub"])
+    except (jwt.InvalidTokenError, ValueError):
+        raise HTTPException(
+            status_code=401,
+            detail="Недействительный или просроченный токен",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    
 if not database_url:
     raise RuntimeError("Укажи DATABASE_URL в .env или в окружении")
 

@@ -1,4 +1,5 @@
 from pydantic import BaseModel,ConfigDict,Field
+from datetime import datetime
 
 
 
@@ -29,7 +30,21 @@ class UserLogin(BaseModel):
     password:str
 
 
-
 class TokenOut(BaseModel):
     access_token:str
     token_type:str
+
+class CreateBooking(BaseModel):
+    room_id:int
+    starts_at:datetime
+    ends_at:datetime
+
+
+class BookingOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    
+    id:int
+    room_id:int
+    user_id:int
+    starts_at:datetime
+    ends_at:datetime
