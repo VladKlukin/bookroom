@@ -12,9 +12,17 @@ from psycopg.errors import UniqueViolation,ExclusionViolation
 from sqlalchemy.exc import IntegrityError
 from datetime import time
 from zoneinfo import ZoneInfo
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
 
 OFFICE_TZ = ZoneInfo("Asia/Yekaterinburg")
 app = FastAPI()
+
+app.mount(
+    "/site",
+    StaticFiles(directory=Path(__file__).parent / "static", html=True),
+    name="site",
+)
 password_hasher = PasswordHasher()
 def get_session() -> Generator[Session,None,None]:
     """
