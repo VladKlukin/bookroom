@@ -8,8 +8,12 @@ from .database import SessionLocal,create_access_token,get_current_user_id
 from .models import Rooms,Users,Bookings
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
-from psycopg.errors import UniqueViolation
+from psycopg.errors import UniqueViolation,ExclusionViolation
 from sqlalchemy.exc import IntegrityError
+from datetime import time
+from zoneinfo import ZoneInfo
+
+OFFICE_TZ = ZoneInfo("Asia/Yekaterinburg")
 app = FastAPI()
 password_hasher = PasswordHasher()
 def get_session() -> Generator[Session,None,None]:
@@ -24,7 +28,7 @@ def get_session() -> Generator[Session,None,None]:
 
 
 @app.get("/rooms",response_model=list[RoomOut])
-def get_rooms(db: Session = Depends(get_session)):
+def get_rooms(db: Session = Depends(get_session)) -> list[Rooms]:
     """
     Возвращает список переговорных.
     Args:
@@ -37,7 +41,7 @@ def get_rooms(db: Session = Depends(get_session)):
 
 
 @app.post("/auth/register",response_model=UserOut,status_code=201)
-def create_user(data :UserCreate, db : Session = Depends(get_session)):
+def create_user(data :UserCreate, db : Session = Depends(get_session)) -> Users:
     """Регистрирует пользователя.
 
     Args:
@@ -50,6 +54,7 @@ def create_user(data :UserCreate, db : Session = Depends(get_session)):
     user = Users(
     username=data.username,
     password_hash=password_hasher.hash(data.password),
+    is_admin=False
     )
 
     db.add(user)
@@ -59,7 +64,7 @@ def create_user(data :UserCreate, db : Session = Depends(get_session)):
     return user
 
 @app.post("/auth/login",response_model=TokenOut)
-def log(data :UserLogin, db : Session = Depends(get_session)):
+def log(data :UserLogin, db : Session = Depends(get_session)) -> TokenOut:
     """Проверяет учётные данные и выдаёт токен доступа.
 
     Args:
@@ -91,8 +96,51 @@ def log(data :UserLogin, db : Session = Depends(get_session)):
             token_type="bearer")
 
 @app.post("/bookings",response_model=BookingOut,status_code=201)
-def booking(data:CreateBooking,db : Session = Depends(get_session),user_id: int = Depends(get_current_user_id)):
+def booking(data:CreateBooking,db : Session = Depends(get_session),user_id: int = Depends(get_current_user_id)) -> Bookings:
+    """Бронирует переговорную для текущего пользователя.
+
+    Args:
+        data: ID комнаты, время начала и время окончания брони.
+        db: Сессия SQLAlchemy для проверки доступности и сохранения брони.
+        user_id: ID пользователя из проверенного токена.
+
+    Returns:
+    Сохранённый объект Bookings. FastAPI возвращает его по схеме
+    BookingOut со статусом 201 Created.
+
+    Raises:
+        HTTPException: 404, если комната не найдена.
+        HTTPException: 422, если окончание брони совпадает с началом
+        или наступает раньше.
+        HTTPException: 409, если выбранное время пересекается
+        с существующей бронью этой комнаты.
+    """
     room = db.get(Rooms,data.room_id)
+    if data.starts_at.utcoffset() is None or data.ends_at.utcoffset() is None:
+        raise HTTPException(
+            status_code=422,
+            detail="Укажи часовой пояс для начала и окончания брони",
+        )
+
+    if data.starts_at >= data.ends_at:
+        raise HTTPException(
+            status_code=422,
+            detail="Время окончания должно быть позже начала",
+        )
+
+    starts_at = data.starts_at.astimezone(OFFICE_TZ)
+    ends_at = data.ends_at.astimezone(OFFICE_TZ)
+
+    if (
+        starts_at.date() != ends_at.date()
+        or starts_at.weekday() >= 5
+        or starts_at.time() < time(9, 0)
+        or ends_at.time() > time(18, 0)
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="Переговорные доступны по будням с 09:00 до 18:00 по Екатеринбургу",
+        )
     if room is None:
         raise HTTPException(status_code=404, detail="Комната не найдена")
     
@@ -122,17 +170,53 @@ def booking(data:CreateBooking,db : Session = Depends(get_session),user_id: int 
         ends_at = data.ends_at
     )
     db.add(new_booking)
-    db.commit()
+    try:
+        db.commit()
+    except  IntegrityError as exc:
+        db.rollback()
+        if (
+            isinstance(exc.orig, ExclusionViolation)
+            and exc.orig.diag.constraint_name == "booking_no_overlap"):
+            raise HTTPException(
+            status_code=409,
+            detail="Комната уже забронирована на это время",
+        ) from exc
+        raise
     db.refresh(new_booking)
 
     return new_booking
 
 @app.get("/bookings/me",response_model=list[BookingOut])
-def get_my_bookings(db : Session = Depends(get_session),user_id : int = Depends(get_current_user_id)):
+def get_my_bookings(db : Session = Depends(get_session),user_id : int = Depends(get_current_user_id)) -> list[BookingOut]:
+    """
+    Возвращает брони текущего пользователя.
+
+    Args:
+        db: Сессия SQLAlchemy для чтения броней.
+        user_id: ID пользователя из проверенного токена.
+
+    Returns:
+        Список объектов Bookings. FastAPI формирует ответ по схеме
+        list[BookingOut]. Если у пользователя нет броней, список пустой.
+    """
     return db.scalars(select(Bookings).where(Bookings.user_id == user_id)).all()
 
 @app.delete("/booking/{booking_id}",status_code=204)
-def canсel_booking(booking_id:int,db:Session = Depends(get_session),user_id:int = Depends(get_current_user_id)):
+def canсel_booking(booking_id:int,db:Session = Depends(get_session),user_id:int = Depends(get_current_user_id)) -> None:
+    """
+    Отменяет бронь текущего пользователя.
+
+    Args:
+        booking_id: ID брони из пути запроса.
+        db: Сессия SQLAlchemy для поиска и удаления брони.
+        user_id: ID пользователя из проверенного токена.
+
+    Returns:
+        None. При успешном удалении API отвечает со статусом 204 без тела.
+
+    Raises:
+        HTTPException: 404, если у текущего пользователя нет брони с таким ID.
+    """
     booking = db.scalar(select(Bookings).where(Bookings.id == booking_id,Bookings.user_id == user_id))
     if booking is None:
         raise HTTPException(
@@ -142,9 +226,43 @@ def canсel_booking(booking_id:int,db:Session = Depends(get_session),user_id:int
     db.delete(booking)
     db.commit()
 
-@app.post("/rooms", response_model=RoomOut, status_code=201)
-def create_room(data: RoomCreate, db: Session = Depends(get_session)):
-    """Создаёт переговорную и возвращает её данные."""
+def require_admin(db:Session = Depends(get_session) ,user_id : int = Depends(get_current_user_id)) -> None:
+    """
+    Проверяет права администратора у текущего пользователя.
+
+    Args:
+        db: Сессия SQLAlchemy для проверки поля is_admin.
+        user_id: ID пользователя из проверенного токена.
+
+    Raises:
+        HTTPException: 403, если пользователь отсутствует или у него нет
+        прав администратора.
+    """
+    is_admin = db.scalar(select(Users.is_admin).where(Users.id == user_id))
+
+    if not is_admin:
+        raise HTTPException(
+            status_code=403,
+            detail="Требуются права администратора"
+        )
+
+
+@app.post("/rooms", response_model=RoomOut, status_code=201,dependencies=[Depends(require_admin)])
+def create_room(data: RoomCreate, db: Session = Depends(get_session)) -> Rooms:
+    """
+    Создаёт переговорную. Доступно только администраторам.
+
+    Args:
+        data: Название и вместимость новой переговорной.
+        db: Сессия SQLAlchemy для сохранения комнаты.
+
+    Returns:
+        Сохранённый объект Rooms. FastAPI возвращает его по схеме
+        RoomOut со статусом 201 Created.
+
+    Raises:
+        HTTPException: 409, если комната с таким названием уже существует.
+    """
     room = Rooms(name=data.name, capacity=data.capacity)
     db.add(room)
 

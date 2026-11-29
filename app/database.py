@@ -21,8 +21,7 @@ def create_access_token(user_id: int) -> str:
     return jwt.encode(payload, jwt_secret, algorithm="HS256")
 
 def get_current_user_id(
-    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
-) -> int:
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme)) -> int:
     try:
         payload = jwt.decode(
             credentials.credentials,
