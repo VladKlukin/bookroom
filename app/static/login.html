@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>RoomBook - Вход и регистрация</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="container">
+    <header class="site-header">
+        <a class="brand" href="index.html">RoomBook</a>
+        <nav aria-label="Разделы сайта">
+            <a class="nav-current" href="index.html#rooms">Переговорные</a>
+        </nav>
+        <a class="button primary" href="#login">Войти</a>
+    </header>
+
+    <main>
+        <h1>Бронирование переговорных</h1>
+
+        <div class="layout">
+            <section class="rooms" aria-labelledby="rooms-title">
+                <h2 id="rooms-title">Переговорные</h2>
+                <ul class="panel room-list">
+                    <li class="list-row">
+                        <div><strong>Переговорная 1</strong><small>6 человек</small></div>
+                        <a class="button" href="#login">Выбрать</a>
+                    </li>
+                    <li class="list-row">
+                        <div><strong>Переговорная 2</strong><small>10 человек</small></div>
+                        <a class="button" href="#login">Выбрать</a>
+                    </li>
+                    <li class="list-row">
+                        <div><strong>Переговорная 3</strong><small>4 человека</small></div>
+                        <a class="button" href="#login">Выбрать</a>
+                    </li>
+                </ul>
+            </section>
+
+            <div class="auth-panels">
+                <section class="panel side-panel" id="register" aria-labelledby="register-title">
+                    <h2 id="register-title">Регистрация</h2>
+                    <form class="form">
+                        <label>
+                            Имя пользователя
+                            <input type="text" autocomplete="username" maxlength="20" placeholder="Например, vlad">
+                        </label>
+                        <label>
+                            Пароль
+                            <input type="password" autocomplete="new-password" placeholder="Придумайте пароль">
+                        </label>
+                        <button class="primary" type="button">Создать аккаунт</button>
+                    </form>
+                    <p class="switch-form">Уже есть аккаунт? <a href="#login">Войти</a></p>
+                </section>
+
+                <section class="panel side-panel" id="login" aria-labelledby="login-title">
+                    <h2 id="login-title">Вход</h2>
+                    <form class="form">
+                        <label>
+                            Имя пользователя
+                            <input type="text" autocomplete="username" maxlength="20" placeholder="Например, vlad">
+                        </label>
+                        <label>
+                            Пароль
+                            <input type="password" autocomplete="current-password" placeholder="Введите пароль">
+                        </label>
+                        <button class="primary" type="button">Войти</button>
+                    </form>
+                    <p class="switch-form">Нет аккаунта? <a href="#register">Зарегистрироваться</a></p>
+                </section>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

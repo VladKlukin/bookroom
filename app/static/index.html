@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>RoomBook - Бронирование переговорных</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="container">
+    <header class="site-header">
+        <a class="brand" href="index.html">RoomBook</a>
+        <nav aria-label="Разделы сайта">
+            <a class="nav-current" href="#rooms">Переговорные</a>
+            <a href="#bookings">Мои брони</a>
+        </nav>
+        <a class="button" href="login.html">Выйти</a>
+    </header>
+
+    <main>
+        <h1>Бронирование переговорных</h1>
+
+        <div class="layout">
+            <section class="rooms" id="rooms" aria-labelledby="rooms-title">
+                <h2 id="rooms-title">Переговорные</h2>
+                <ul class="panel room-list">
+                    <li class="list-row">
+                        <div><strong>Переговорная 1</strong><small>6 человек</small></div>
+                        <button type="button">Выбрать</button>
+                    </li>
+                    <li class="list-row">
+                        <div><strong>Переговорная 2</strong><small>10 человек</small></div>
+                        <button type="button">Выбрать</button>
+                    </li>
+                    <li class="list-row">
+                        <div><strong>Переговорная 3</strong><small>4 человека</small></div>
+                        <button type="button">Выбрать</button>
+                    </li>
+                </ul>
+            </section>
+
+            <section class="panel side-panel" aria-labelledby="new-booking-title">
+                <h2 id="new-booking-title">Новая бронь</h2>
+                <form class="form">
+                    <label>
+                        Переговорная
+                        <select name="room_id">
+                            <option value="1">Переговорная 1</option>
+                            <option value="2">Переговорная 2</option>
+                            <option value="3">Переговорная 3</option>
+                        </select>
+                    </label>
+                    <label>
+                        Начало
+                        <input name="starts_at" type="datetime-local" value="2026-12-02T14:00" aria-describedby="office-hours">
+                    </label>
+                    <label>
+                        Окончание
+                        <input name="ends_at" type="datetime-local" value="2026-12-02T15:00" aria-describedby="office-hours">
+                    </label>
+                    <p id="office-hours" class="muted">Пн-пт, 09:00-18:00 по Екатеринбургу</p>
+                    <button class="primary" type="button">Забронировать</button>
+                </form>
+            </section>
+
+            <section class="bookings" id="bookings" aria-labelledby="bookings-title">
+                <h2 id="bookings-title">Мои брони</h2>
+                <ul class="booking-list">
+                    <li class="panel list-row">
+                        <div><strong>Переговорная 2</strong><small>2 декабря, 10:00-11:00</small></div>
+                        <button type="button">Отменить</button>
+                    </li>
+                    <li class="panel list-row">
+                        <div><strong>Переговорная 1</strong><small>3 декабря, 15:00-16:00</small></div>
+                        <button type="button">Отменить</button>
+                    </li>
+                </ul>
+            </section>
+        </div>
+    </main>
+    <script>
+        
+
+
+    </script>
+</body>
+</html>

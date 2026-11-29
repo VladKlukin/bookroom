@@ -1,0 +1,96 @@
+:root {
+    color-scheme: light;
+    --page: #fafaf9;
+    --surface: #fff;
+    --ink: #202321;
+    --muted: #5b635d;
+    --line: #e1e4e1;
+    --link: #163f31;
+    font-family: Manrope, "Segoe UI", sans-serif;
+    font-size: 16px;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    line-height: 1.4;
+}
+
+.container {
+    width: min(100%, 1160px);
+    margin-inline: auto;
+    padding: 12px 40px 26px;
+}
+
+.site-header {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    min-height: 50px;
+    margin-bottom: 22px;
+}
+
+.site-header > .button {
+    justify-self: end;
+}
+
+.brand {
+    justify-self: start;
+    color: inherit;
+    font-size: 17px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+nav {
+    display: flex;
+    gap: 24px;
+    font-size: 14px;
+}
+
+nav a {
+    color: var(--muted);
+    text-decoration: none;
+}
+
+nav a:hover {
+    text-decoration: underline;
+}
+
+.nav-current {
+    color: var(--link);
+    font-weight: 700;
+}
+
+h1, h2, p {
+    margin: 0;
+}
+
+h1 {
+    margin-bottom: 22px;
+    font-size: 31px;
+    line-height: 1.2;
+}
+
+h2 {
+    margin-bottom: 12px;
+    font-size: 19px;
+}
+
+.layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 332px;
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    gap: 26px 24px;
+}
+
+.side-panel, .auth-panels {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+}
